@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>JK Cash — v2.4</title>
+  <style>
+    :root{
+      --bg:#ffffff; --primary:#1766d1; --muted:#6b7280; --card:#f6f8fb;
+      --radius:12px; --shadow:0 8px 24px rgba(17,24,39,0.06);
+      font-family: "Helvetica Neue", Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{background:var(--bg);margin:0;padding:18px;display:flex;justify-content:center;color:#07203b}
+    .device{width:380px;max-width:96vw;border-radius:20px;padding:18px;background:linear-gradient(180deg,#fff,#fbfdff);box-shadow:var(--shadow)}
+    .notif{display:flex;gap:10px;padding:10px;border-radius:10px;background:linear-gradient(90deg,rgba(23,102,209,0.06),rgba(31,180,138,0.03));color:var(--primary);font-weight:700;margin-bottom:12px}
+    .balance{ text-align:center;margin-bottom:14px }
+    .balance .label{color:var(--muted);font-size:13px}
+    .balance .amt{font-size:36px;font-weight:800;color:var(--primary)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+    .card{background:var(--card);padding:12px;border-radius:12px;display:flex;align-items:center;gap:10px;cursor:pointer;box-shadow:0 8px 20px rgba(2,6,23,0.03)}
+    .icon{width:44px;height:44px;border-radius:10px;background:rgba(23,102,209,0.12);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--primary)}
+    .small{font-size:13px;color:var(--muted)}
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+    .btn{background:var(--primary);color:white;padding:8px 12px;border-radius:10px;border:none;font-weight:700;cursor:pointer}
+    .ghost{background:transparent;border:1px solid #e6eef8;color:var(--primary)}
+    .screen{display:none}
+    .screen.active{display:block}
+    .tasks-list{display:flex;flex-direction:column;gap:10px}
+    .task{background:white;padding:12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 8px 20px rgba(2,6,23,0.03)}
+    .muted{color:var(--muted);font-size:13px}
+    /* modal */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.45)}
+    .panel{background:white;padding:18px;border-radius:12px;width:360px;max-width:92vw;box-shadow:0 20px 50px rgba(2,6,23,0.35)}
+    input,button,textarea,select{font-size:15px}
+    input,textarea,select{width:100%;padding:8px;border-radius:8px;border:1px solid #e6eef8;margin-bottom:8px}
+    .center{text-align:center}
+    .banner-wrap{display:flex;justify-content:center;padding:8px;background:#fff;border-radius:10px;box-shadow:0 8px 20px rgba(2,6,23,0.03);margin-top:8px}
+    .nav{display:flex;gap:8px;justify-content:space-around;margin-top:12px}
+    .nav button{flex:1}
+    .link{color:var(--primary);text-decoration:none;font-weight:700}
+    .tiny{font-size:12px;color:var(--muted)}
+    .disabled{opacity:0.5;pointer-events:none}
+  </style>
+</head>
+<body>
+  <div class="device" role="application" aria-label="JK Cash">
+
+    <!-- LOGIN SCREEN (first shown) -->
+    <div id="authScreen" class="screen active" aria-hidden="false">
+      <div style="text-align:center;margin-bottom:12px">
+        <h2 style="margin:8px 0;color:var(--primary)">JK Cash</h2>
+        <div class="tiny">Sign up or sign in to start earning</div>
+      </div>
+      <div class="panel" style="box-shadow:none;padding:12px;">
+        <input id="email" type="email" placeholder="Email" />
+        <input id="password" type="password" placeholder="Password" />
+        <div style="display:flex;gap:8px">
+          <button id="signIn" class="btn" style="flex:1">Sign In</button>
+          <button id="signUp" class="btn ghost" style="flex:1">Sign Up</button>
+        </div>
+        <div class="center tiny" style="margin-top:8px">আপনি সাইন আপ করলে আমাদের টার্মস শর্ত মেনে নেবেন</div>
+      </div>
+    </div>
+
+    <!-- HOME SCREEN -->
+    <div id="homeScreen" class="screen" aria-hidden="true">
+      <div id="notifBar" class="notif" aria-live="polite">
+        <div>📢</div>
+        <div id="notifText">Welcome to JK Cash</div>
+      </div>
+
+      <div class="balance" role="status" aria-live="polite">
+        <div class="label">Balance</div>
+        <div class="amt" id="balanceAmt">৳0.00</div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:10px">
+        <div class="card" id="openTasksBtn">
+          <div class="icon">🎯</div>
+          <div>
+            <div style="font-weight:800">Tasks</div>
+            <div class="small">Watch ads & mini tasks</div>
+          </div>
+        </div>
+
+        <div class="card" id="openProfileBtn">
+          <div class="icon">👤</div>
+          <div>
+            <div style="font-weight:800">Profile</div>
+            <div class="small">Your stats & withdraw</div>
+          </div>
+        </div>
+
+        <div class="card" id="openWithdrawBtn">
+          <div class="icon">💸</div>
+          <div>
+            <div style="font-weight:800">Withdraw</div>
+            <div class="small">Request payout</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:6px;padding:12px;background:var(--card);border-radius:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:800">Telegram</div>
+            <div class="tiny" id="telegramText">Join our channel</div>
+          </div>
+          <a id="telegramBtn" href="#" target="_blank" rel="noopener" class="card link" style="padding:8px;border-radius:10px;background:transparent;box-shadow:none">Join</a>
+        </div>
+      </div>
+
+      <div class="nav">
+        <button id="navTasks" class="btn ghost">Tasks</button>
+        <button id="navProfile" class="btn ghost">Profile</button>
+      </div>
+
+      <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+        <div class="tiny">Logged in as <span id="userEmail">-</span></div>
+        <div><button id="logoutBtn" class="btn ghost">Logout</button></div>
+      </div>
+    </div>
+
+    <!-- TASKS SCREEN -->
+    <div id="tasksScreen" class="screen" aria-hidden="true">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <button id="tasksBack" class="btn ghost">← Back</button>
+        <h3 style="margin:0;color:var(--primary)">Tasks</h3>
+      </div>
+
+      <div class="tasks-list">
+        <div class="task">
+          <div>
+            <div style="font-weight:800">Watch Ad</div>
+            <div class="muted" id="adTimeLabel">— sec</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button id="watchAdBtn" class="btn">Watch Ad</button>
+          </div>
+        </div>
+
+        <!-- banner placed here (300x250) -->
+        <div class="banner-wrap" id="bannerAreaTasks">
+          <!-- Adsterra banner script (user provided) -->
+          <div id="adsterra-banner-tasks">
+            <script type="text/javascript">
+            	atOptions = {
+            		'key' : '58868136ea594aee726222637db64603',
+            		'format' : 'iframe',
+            		'height' : 250,
+            		'width' : 300,
+            		'params' : {}
+            	};
+            </script>
+            <script type="text/javascript" src="//www.highperformanceformat.com/58868136ea594aee726222637db64603/invoke.js"></script>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- PROFILE SCREEN -->
+    <div id="profileScreen" class="screen" aria-hidden="true">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <button id="profileBack" class="btn ghost">← Back</button>
+        <h3 style="margin:0;color:var(--primary)">Profile</h3>
+      </div>
+
+      <div style="background:var(--card);padding:12px;border-radius:12px;margin-bottom:10px">
+        <div style="font-weight:800" id="pEmail">-</div>
+        <div class="muted" id="pInfo">Joined: -</div>
+        <div style="margin-top:8px;font-weight:800">Balance: <span id="pBalance">৳0.00</span></div>
+      </div>
+
+      <div class="banner-wrap" id="bannerAreaProfile">
+        <div id="adsterra-banner-profile">
+          <!-- same banner code can be duplicated -->
+          <script type="text/javascript">
+          	atOptions = {
+          		'key' : '58868136ea594aee726222637db64603',
+          		'format' : 'iframe',
+          		'height' : 250,
+          		'width' : 300,
+          		'params' : {}
+          	};
+          </script>
+          <script type="text/javascript" src="//www.highperformanceformat.com/58868136ea594aee726222637db64603/invoke.js"></script>
+        </div>
+      </div>
+    </div>
+
+    <!-- WITHDRAW SCREEN (separate page) -->
+    <div id="withdrawScreen" class="screen" aria-hidden="true">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <button id="withdrawBack" class="btn ghost">← Back</button>
+        <h3 style="margin:0;color:var(--primary)">Withdraw</h3>
+      </div>
+
+      <div style="background:var(--card);padding:12px;border-radius:12px;margin-bottom:10px">
+        <div style="font-weight:800">Balance: <span id="wBalance">৳0.00</span></div>
+        <div class="muted">Minimum withdraw: <span id="minWithdrawLabel">—</span></div>
+      </div>
+
+      <div style="margin-bottom:8px">
+        <label style="font-weight:700">Withdraw Method</label>
+        <select id="withdrawMethod"></select>
+      </div>
+
+      <div>
+        <input id="withdrawNumber" placeholder="Account number (e.g. বিকাশ নম্বর)" />
+        <input id="withdrawAmount" type="number" placeholder="Amount (৳)" />
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="submitWithdraw" class="btn" style="flex:1">Submit Request</button>
+        </div>
+      </div>
+
+      <div class="banner-wrap" id="bannerAreaWithdraw">
+        <div id="adsterra-banner-withdraw">
+          <script type="text/javascript">
+          	atOptions = {
+          		'key' : '58868136ea594aee726222637db64603',
+          		'format' : 'iframe',
+          		'height' : 250,
+          		'width' : 300,
+          		'params' : {}
+          	};
+          </script>
+          <script type="text/javascript" src="//www.highperformanceformat.com/58868136ea594aee726222637db64603/invoke.js"></script>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Firebase SDKs (v9 modular) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, increment, collection, addDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+    // ====== Replace with your Firebase config ======
+    const firebaseConfig = {
+  apiKey: "AIzaSyDYcbaE7S0-kPe_DtKs46Zg7f3n3frMVtM",
+  authDomain: "jk-cash-2.firebaseapp.com",
+  projectId: "jk-cash-2",
+  storageBucket: "jk-cash-2.firebasestorage.app",
+  messagingSenderId: "75164579447",
+  appId: "1:75164579447:web:2e448e94cdb343dbf37872",
+  measurementId: "G-B3WK4BBWFZ"
+};
+    // ==============================================
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Smartlink (user provided)
+    const SMARTLINK = "https://www.effectivegatecpm.com/p88wc9ych?key=b65d7725f08ff811f188ede07935991e";
+
+    // UI elements
+    const authScreen = document.getElementById('authScreen');
+    const homeScreen = document.getElementById('homeScreen');
+    const tasksScreen = document.getElementById('tasksScreen');
+    const profileScreen = document.getElementById('profileScreen');
+    const withdrawScreen = document.getElementById('withdrawScreen');
+
+    const emailInput = document.getElementById('email');
+    const passInput = document.getElementById('password');
+    const signInBtn = document.getElementById('signIn');
+    const signUpBtn = document.getElementById('signUp');
+
+    const balanceAmt = document.getElementById('balanceAmt');
+    const pBalance = document.getElementById('pBalance');
+    const wBalance = document.getElementById('wBalance');
+    const adsText = document.getElementById('adsCount'); // not used here, left for extension
+    const notifText = document.getElementById('notifText');
+    const adTimeLabel = document.getElementById('adTimeLabel');
+    const telegramBtn = document.getElementById('telegramBtn');
+    const telegramText = document.getElementById('telegramText');
+    const userEmailEl = document.getElementById('userEmail');
+
+    const watchAdBtn = document.getElementById('watchAdBtn');
+
+    // Withdraw inputs
+    const withdrawMethodSelect = document.getElementById('withdrawMethod');
+    const withdrawNumber = document.getElementById('withdrawNumber');
+    const withdrawAmount = document.getElementById('withdrawAmount');
+    const submitWithdrawBtn = document.getElementById('submitWithdraw');
+    const minWithdrawLabel = document.getElementById('minWithdrawLabel');
+
+    // default settings (fallback)
+    let settings = {
+      adReward: 1,
+      adDuration: 10,
+      telegramLink: '',
+      notificationText: 'Welcome to JK Cash',
+      minWithdraw: 50,
+      withdrawMethods: ['Bkash','Nagad','Rocket']
+    };
+
+    // util: show screen
+    function show(screen){
+      [authScreen, homeScreen, tasksScreen, profileScreen, withdrawScreen].forEach(s => {
+        s.classList.remove('active'); s.setAttribute('aria-hidden','true');
+      });
+      screen.classList.add('active'); screen.setAttribute('aria-hidden','false');
+    }
+
+    // auth handlers
+    signUpBtn.addEventListener('click', async ()=>{
+      const email = emailInput.value.trim();
+      const pass = passInput.value.trim();
+      if(!email || !pass){ alert('Enter email and password'); return; }
+      try{
+        const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        // create user doc
+        await setDoc(doc(db, 'users', cred.user.uid), {
+          email: email,
+          balance: 0,
+          adsWatched: 0,
+          createdAt: serverTimestamp()
+        });
+        alert('Signed up!');
+      }catch(e){ alert('Error: '+ e.message); }
+    });
+
+    signInBtn.addEventListener('click', async ()=>{
+      const email = emailInput.value.trim();
+      const pass = passInput.value.trim();
+      if(!email || !pass){ alert('Enter email and password'); return; }
+      try{
+        await signInWithEmailAndPassword(auth, email, pass);
+        // onAuthStateChanged will switch screen
+      }catch(e){ alert('Error: '+ e.message); }
+    });
+
+    // nav & buttons
+    document.getElementById('openTasksBtn').addEventListener('click', ()=> show(tasksScreen));
+    document.getElementById('openProfileBtn').addEventListener('click', ()=> show(profileScreen));
+    document.getElementById('openWithdrawBtn').addEventListener('click', ()=> show(withdrawScreen));
+    document.getElementById('tasksBack').addEventListener('click', ()=> show(homeScreen));
+    document.getElementById('profileBack').addEventListener('click', ()=> show(homeScreen));
+    document.getElementById('withdrawBack').addEventListener('click', ()=> show(homeScreen));
+    document.getElementById('navTasks').addEventListener('click', ()=> show(tasksScreen));
+    document.getElementById('navProfile').addEventListener('click', ()=> show(profileScreen));
+    document.getElementById('logoutBtn').addEventListener('click', async ()=> { await signOut(auth); });
+
+    // load settings from Firestore (settings/global)
+    async function loadSettings(){
+      try{
+        const sDoc = await getDoc(doc(db, 'settings', 'global'));
+        if(sDoc.exists()){
+          const d = sDoc.data();
+          settings.adReward = Number(d.adReward) || settings.adReward;
+          settings.adDuration = Number(d.adDuration) || settings.adDuration;
+          settings.telegramLink = d.telegramLink || settings.telegramLink;
+          settings.notificationText = d.notificationText || settings.notificationText;
+          settings.minWithdraw = Number(d.minWithdraw) || settings.minWithdraw;
+          settings.withdrawMethods = Array.isArray(d.withdrawMethods) ? d.withdrawMethods : settings.withdrawMethods;
+        } else {
+          // create defaults
+          await setDoc(doc(db, 'settings', 'global'), {
+            adReward: settings.adReward,
+            adDuration: settings.adDuration,
+            telegramLink: settings.telegramLink,
+            notificationText: settings.notificationText,
+            minWithdraw: settings.minWithdraw,
+            withdrawMethods: settings.withdrawMethods,
+            updatedAt: serverTimestamp()
+          });
+        }
+      }catch(e){ console.error('Load settings error', e); }
+      applySettingsToUI();
+    }
+
+    function applySettingsToUI(){
+      notifText.textContent = settings.notificationText || 'Welcome to JK Cash';
+      adTimeLabel.textContent = (settings.adDuration || 10) + ' sec';
+      telegramBtn.href = settings.telegramLink || '#';
+      telegramText.textContent = settings.telegramLink ? 'Join our Telegram' : 'Telegram not set';
+      minWithdrawLabel.textContent = '৳' + (settings.minWithdraw || 0);
+      // populate withdraw methods select
+      withdrawMethodSelect.innerHTML = '';
+      (settings.withdrawMethods || []).forEach(m => {
+        const opt = document.createElement('option'); opt.value = m; opt.textContent = m;
+        withdrawMethodSelect.appendChild(opt);
+      });
+    }
+
+    // ensure settings auto-refresh
+    loadSettings();
+    setInterval(loadSettings, 30000);
+
+    // on auth change
+    onAuthStateChanged(auth, async user=>{
+      if(user){
+        // ensure user doc exists
+        const uRef = doc(db, 'users', user.uid);
+        const snap = await getDoc(uRef);
+        if(!snap.exists()){
+          await setDoc(uRef, {
+            email: user.email || null,
+            balance: 0,
+            adsWatched: 0,
+            createdAt: serverTimestamp()
+          });
+        }
+        // load user data & go to home
+        await refreshUser(user.uid);
+        userEmailEl.textContent = user.email || '-';
+        show(homeScreen);
+      } else {
+        // show auth screen
+        emailInput.value = ''; passInput.value = '';
+        userEmailEl.textContent = '-';
+        show(authScreen);
+      }
+    });
+
+    // refresh user data
+    async function refreshUser(uid){
+      try{
+        const uRef = doc(db, 'users', uid);
+        const snap = await getDoc(uRef);
+        if(snap.exists()){
+          const d = snap.data();
+          const bal = Number(d.balance || 0);
+          balanceAmt.textContent = '৳' + bal.toFixed(2);
+          pBalance.textContent = '৳' + bal.toFixed(2);
+          wBalance.textContent = '৳' + bal.toFixed(2);
+          document.getElementById('pEmail').textContent = d.email || '-';
+          document.getElementById('pInfo').textContent = 'Joined: ' + (d.createdAt ? new Date(d.createdAt.seconds*1000).toLocaleDateString() : '-');
+        }
+      }catch(e){ console.error('refresh user error', e); }
+    }
+
+    // Watch Ad logic: open smartlink, then countdown and reward after settings.adDuration seconds
+    watchAdBtn.addEventListener('click', async ()=>{
+      const user = auth.currentUser;
+      if(!user){ alert('Please sign in first'); return; }
+
+      // open smartlink in new tab
+      window.open(SMARTLINK, '_blank');
+
+      // start countdown and disable button
+      let remaining = Number(settings.adDuration) || 10;
+      const orig = watchAdBtn.textContent;
+      watchAdBtn.disabled = true;
+      watchAdBtn.textContent = `Waiting... ${remaining}s`;
+      const timer = setInterval(()=> {
+        remaining--;
+        if(remaining > 0){
+          watchAdBtn.textContent = `Waiting... ${remaining}s`;
+        } else {
+          clearInterval(timer);
+          watchAdBtn.disabled = false;
+          watchAdBtn.textContent = orig;
+          // reward via Firestore increment
+          rewardUserForAd(user.uid);
+        }
+      },1000);
+    });
+
+    async function rewardUserForAd(uid){
+      try{
+        const uRef = doc(db, 'users', uid);
+        await updateDoc(uRef, {
+          balance: increment(Number(settings.adReward) || 1),
+          adsWatched: increment(1)
+        });
+        await refreshUser(uid);
+        alert('Ad completed — you earned ৳' + (Number(settings.adReward)||1).toFixed(2));
+      }catch(e){ console.error('reward error', e); alert('Failed to credit reward'); }
+    }
+
+    // Withdraw submit
+    submitWithdrawBtn.addEventListener('click', async ()=>{
+      const user = auth.currentUser;
+      if(!user){ alert('Please sign in'); return; }
+      const method = withdrawMethodSelect.value;
+      const number = withdrawNumber.value.trim();
+      const amount = Number(withdrawAmount.value);
+      if(!method || !number || !amount || amount <= 0){ alert('Enter valid details'); return; }
+
+      try{
+        // fetch latest user balance
+        const uRef = doc(db, 'users', user.uid);
+        const snap = await getDoc(uRef);
+        if(!snap.exists()){ alert('User not found'); return; }
+        const userData = snap.data();
+        const balance = Number(userData.balance || 0);
+        const min = Number(settings.minWithdraw || 0);
+        if(amount < min){ alert('Minimum withdraw is ৳' + min); return; }
+        if(amount > balance){ alert('Insufficient balance'); return; }
+
+        // create withdraw request
+        await addDoc(collection(db, 'withdraws'), {
+          uid: user.uid,
+          email: user.email || null,
+          method,
+          number,
+          amount,
+          status: 'pending',
+          createdAt: serverTimestamp()
+        });
+
+        // optionally deduct balance immediately or after admin approval. Here we deduct immediately to prevent double requests.
+        await updateDoc(uRef, { balance: increment(-amount) });
+
+        await refreshUser(user.uid);
+        withdrawNumber.value = ''; withdrawAmount.value = '';
+        alert('Withdraw request submitted. Admin will process it.');
+        show(homeScreen);
+      }catch(e){ console.error('withdraw error', e); alert('Failed to submit withdraw'); }
+    });
+
+    // initial: hide banners on home & auth by default — banners are only on tasks/profile/withdraw because inserted inline above
+    // (note: adsterra scripts are already inlined in banner areas)
+
+    // warn if firebase config placeholder not replaced
+    if(firebaseConfig.apiKey === "YOUR_API_KEY"){
+      console.warn("Please replace firebaseConfig placeholders with your project's config.");
+      // show hint on auth screen
+      document.getElementById('authScreen').querySelector('.panel').insertAdjacentHTML('afterbegin','<div class="tiny" style="color:#b45309;margin-bottom:6px">Replace firebaseConfig in the file before production.</div>');
+    }
+
+  </script>
+</body>
+</html>
